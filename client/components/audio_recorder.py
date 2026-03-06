@@ -99,9 +99,9 @@ def render_audio_recorder(
 
     st.markdown("---")
     is_loudspeaker = st.toggle(
-        "🔊 Capture Loudspeaker (Diarization)",
+        "🔊 Capture Room/Speaker Audio (Diarization)",
         value=False,
-        help="Enable if multiple people are speaking into this single microphone. The AI will separate different voices (Speaker A, Speaker B).",
+        help="Use if multiple people share this mic. The AI will separate different voices natively.",
     )
 
     if use_webrtc:

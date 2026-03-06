@@ -300,11 +300,11 @@ def _page_lobby() -> None:
             help="Choose the dominant language. Tamil-English code-mix is best supported.",
         )
 
-        if st.button("🚀 Create Meeting", type="primary", use_container_width=True):
+        if st.button("🚀 Start Live Meeting", type="primary", use_container_width=True):
             if not c_title.strip():
                 st.error("Please enter a meeting title.")
             else:
-                with st.spinner("Creating meeting…"):
+                with st.spinner("Creating live meeting…"):
                     try:
                         lang_code = settings.languages[c_lang]
                         meeting = api_client.create_meeting(
@@ -318,6 +318,39 @@ def _page_lobby() -> None:
                         _go("meeting")
                     except Exception as exc:
                         st.error(f"Failed to create meeting: {exc}")
+
+        st.markdown("---")
+        st.markdown("**📼 Or Create from Recording**")
+        st.caption("Upload a pre-recorded meeting (Audio/Video). AI will process the whole file.")
+        uploaded_media = st.file_uploader("Upload Audio/Video", type=["mp3", "mp4", "wav", "m4a", "webm", "ogg"], label_visibility="collapsed", key="lobby_media_uploader")
+        
+        if uploaded_media:
+            if st.button("Upload & Create Meeting", use_container_width=True):
+                if not c_title.strip():
+                    st.error("Please enter a meeting title first.")
+                else:
+                    with st.spinner("Creating meeting & uploading pre-recorded media..."):
+                        try:
+                            # 1. Create the meeting
+                            lang_code = settings.languages[c_lang]
+                            meeting = api_client.create_meeting(
+                                st.session_state.token, c_title.strip(), lang_code
+                            )
+                            st.session_state.meeting = meeting
+                            st.session_state.transcript = []
+                            st.session_state.summary = meeting.get("summary") or ""
+                            st.session_state.action_items = []
+                            st.session_state.chat_history = []
+                            
+                            # 2. Upload the file to that meeting
+                            api_client.upload_prerecorded_media(
+                                st.session_state.token, meeting["id"], uploaded_media.name, uploaded_media.read(), lang_code
+                            )
+                            st.success("Media uploaded! Transitioning to Meeting Dashboard...")
+                            time.sleep(1)
+                            _go("meeting")
+                        except Exception as exc:
+                            st.error(f"Failed to create from recording: {exc}")
 
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -398,6 +431,37 @@ def _render_meeting_table(meetings: list[dict]) -> None:
     st.dataframe(df, use_container_width=True, hide_index=True)
 
 
+@st.dialog("End Meeting & Share MoM")
+def _end_meeting_dialog(token: str, meeting_id: str, meeting: dict):
+    st.write("Are you sure you want to end this meeting? A Minutes of Meeting (MoM) report will be generated.")
+    
+    additional_emails = st.text_input(
+        "Additional Recipients (comma-separated)",
+        placeholder="manager@company.com, client@domain.com",
+        help="The MoM will automatically be sent to all participants who joined. You can add extra emails here."
+    )
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Cancel", use_container_width=True):
+            st.rerun()
+    with col2:
+        if st.button("Confirm & End", type="primary", use_container_width=True):
+            with st.spinner("Generating MoM and ending meeting..."):
+                try:
+                    # Send MoM
+                    api_client.send_mom_email(token, meeting_id, additional_emails)
+                    # End the meeting
+                    api_client.end_meeting(token, meeting_id)
+                    meeting["status"] = "ended"
+                    st.session_state.meeting = meeting
+                    st.success("Meeting ended and MoM sent!")
+                    time.sleep(1.5)
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Error: {exc}")
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: MEETING
 # ══════════════════════════════════════════════════════════════════════════════
@@ -444,14 +508,6 @@ def _page_meeting() -> None:
         else:
             st.caption("🙋 You are a **participant**")
 
-        if is_active:
-            with st.popover("📱 QR Join Code"):
-                st.markdown("**Scan to join from mobile**")
-                base_url = st.text_input("Server URL", value="http://localhost:8501", help="Enter your ngrok URL here")
-                join_link = f"{base_url.rstrip('/')}/?join={meeting_id}"
-                st.image(f"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={join_link}")
-                st.code(join_link, language=None)
-
         # Participants
         participants = meeting.get("participants", [])
         if participants:
@@ -493,16 +549,10 @@ def _page_meeting() -> None:
         # Host controls
         if is_host and is_active:
             st.markdown("**⚙️ Host Controls**")
-            if st.button("⏹️ End Meeting", type="primary", use_container_width=True):
-                with st.spinner("Ending meeting…"):
-                    try:
-                        api_client.end_meeting(token, meeting_id)
-                        meeting["status"] = "ended"
-                        st.session_state.meeting = meeting
-                        st.success("Meeting ended.")
-                        st.rerun()
-                    except Exception as exc:
-                        st.error(f"Error: {exc}")
+            
+            # Use a button to trigger the dialog
+            if st.button("⏹️ End Meeting & Send MoM", type="primary", use_container_width=True):
+                _end_meeting_dialog(token, meeting_id, meeting)
 
         if st.button("← Back to Lobby", use_container_width=True):
             _go("lobby")
@@ -519,9 +569,14 @@ def _page_meeting() -> None:
         "Host",
     )
 
+    # QR Code rendering for top header
+    base_url = "http://localhost:8501"  # Or fetch from host config if available
+    join_link = f"{base_url.rstrip('/')}/?join={meeting_id}"
+    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={join_link}"
+
     st.markdown(
         f"""
-        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;background:rgba(20,20,30,0.6);padding:1rem;border-radius:12px;border:1px solid rgba(255,255,255,0.05);">
             <div>
                 <h2 style="margin:0;color:#E8EAFF;">{meeting.get('title','Meeting')}</h2>
                 <div style="display:flex;gap:0.75rem;align-items:center;margin-top:0.35rem;flex-wrap:wrap;">
@@ -531,11 +586,20 @@ def _page_meeting() -> None:
                     </span>
                 </div>
             </div>
-            <div style="margin-left:auto;">
-                <div class="meeting-id-badge">{utils.meeting_id_display(meeting_id)}</div>
-                <div style="font-size:0.7rem;color:rgba(200,200,230,0.5);text-align:center;margin-top:0.3rem;">
-                    Share this ID
+            
+            <div style="margin-left:auto; display:flex; align-items:center; gap: 2rem;">
+                <div style="text-align:center;">
+                    <div class="meeting-id-badge" style="font-size: 1.4rem; padding: 0.5rem 1rem;">{utils.meeting_id_display(meeting_id)}</div>
+                    <div style="font-size:0.75rem;color:rgba(200,200,230,0.5);margin-top:0.3rem;">
+                        Meeting ID
+                    </div>
                 </div>
+                
+                {f'''
+                <div style="background:white; padding:4px; border-radius:8px;">
+                    <img src="{qr_url}" width="80" height="80" alt="QR Code" style="display:block;" />
+                </div>
+                ''' if is_active else ''}
             </div>
         </div>
         """,
