@@ -155,9 +155,9 @@ async def get_action_items(
     
     # Auto-regenerate if empty but we have transcripts
     if not items and not regenerate:
-        count = await meeting_manager.count_meetings_transcript_segments(meeting.id, db)
+        count_raw = await meeting_manager.count_meetings_transcript_segments(meeting.id, db)
+        count: int = count_raw if count_raw is not None else 0
         if count > 0:
-            from fastapi import BackgroundTasks
             # We don't have BackgroundTasks injected here properly since it's an optional parameter.
             # However, for simplicity and immediate feedback, we will do a fast inline extraction if none exist.
             # In a heavy load app, this should be pushed to background.
@@ -169,9 +169,9 @@ async def get_action_items(
                 for item_data in extracted:
                     action = ActionItem(
                         meeting_id=meeting.id,
-                        description=item_data.get("description", ""),
-                        assignee=item_data.get("assignee"),
-                        due_date=item_data.get("due_date"),
+                        description=str(item_data.get("description", "")),
+                        assignee=item_data.get("assignee"), # type: ignore
+                        due_date=item_data.get("due_date"), # type: ignore
                     )
                     db.add(action)
                 await db.commit()

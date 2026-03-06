@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 try:
-    import faiss
+    import faiss # type: ignore
     _FAISS_AVAILABLE = True
 except ImportError:
     logger.warning("faiss-cpu not installed — RAG search disabled")
@@ -44,10 +44,11 @@ class MeetingIndex:
     meeting_id: str
     dimension: int = field(default=1024)
     segments: List[IndexedSegment] = field(default_factory=list)
-    _index: object = field(default=None, init=False, repr=False)
+    _index: Any = field(default=None, init=False, repr=False)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if _FAISS_AVAILABLE:
+            import faiss # type: ignore
             self._index = faiss.IndexFlatIP(self.dimension)  # Inner product (cosine sim after normalize)
 
     @property
@@ -126,13 +127,14 @@ async def search(
         return _keyword_search(index.segments, query, k)
 
     query_vec = np.array([query_embedding], dtype=np.float32)
-    distances, idx_list = index._index.search(query_vec, min(k, index.size))
+    distances, idx_list = index._index.search(query_vec, min(k, index.size)) # type: ignore
 
-    results = []
+    results: List[IndexedSegment] = []
     for i, dist in zip(idx_list[0], distances[0]):
-        if i < 0 or i >= len(index.segments):
+        idx = int(i)
+        if idx < 0 or idx >= len(index.segments):
             continue
-        results.append(index.segments[i])
+        results.append(index.segments[idx])
 
     return results
 

@@ -87,7 +87,7 @@ def _go(page: str) -> None:
 
 def _ws_listener(meeting_id: str, token: str) -> None:
     """Background thread: listen to WebSocket and update session state."""
-    import websockets
+    import websockets # type: ignore
 
     ws_url = settings.ws_url(meeting_id, token)
 
@@ -412,7 +412,7 @@ def _page_lobby() -> None:
 
 
 def _render_meeting_table(meetings: list[dict]) -> None:
-    import pandas as pd
+    import pandas as pd # type: ignore
 
     rows = []
     for m in meetings:
@@ -570,10 +570,6 @@ def _page_meeting() -> None:
     )
 
     # QR Code rendering for top header
-    base_url = "http://localhost:8501"  # Or fetch from host config if available
-    join_link = f"{base_url.rstrip('/')}/?join={meeting_id}"
-    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={join_link}"
-
     st.markdown(
         f"""
         <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;background:rgba(20,20,30,0.6);padding:1rem;border-radius:12px;border:1px solid rgba(255,255,255,0.05);">
@@ -594,12 +590,6 @@ def _page_meeting() -> None:
                         Meeting ID
                     </div>
                 </div>
-                
-                {f'''
-                <div style="background:white; padding:4px; border-radius:8px;">
-                    <img src="{qr_url}" width="80" height="80" alt="QR Code" style="display:block;" />
-                </div>
-                ''' if is_active else ''}
             </div>
         </div>
         """,
@@ -1094,7 +1084,7 @@ def _escape(text: str) -> str:
 
 
 def _hex_to_rgb(hex_color: str) -> str:
-    h = hex_color.lstrip("#")
+    h = str(hex_color).lstrip("#")
     r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
     return f"{r},{g},{b}"
 
