@@ -1,0 +1,43 @@
+# ─── Web Framework ─────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+
+# ─── Database ──────────────────────────────────
+sqlalchemy==2.0.36
+alembic==1.14.0
+aiosqlite==0.20.0
+
+# ─── Auth / Security ───────────────────────────
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# ─── HTTP Clients ──────────────────────────────
+httpx==0.28.1
+aiofiles==24.1.0
+
+# ─── AI / ML APIs ──────────────────────────────
+groq==0.13.1
+assemblyai==0.35.0
+
+# ─── Vector Store ──────────────────────────────
+faiss-cpu==1.9.0.post1
+numpy==1.26.4
+
+# ─── Config / Validation ───────────────────────
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-dotenv==1.0.1
+
+# ─── Audio Processing ──────────────────────────
+pydub==0.25.1
+
+# ─── Utilities ─────────────────────────────────
+python-dateutil==2.9.0
+uuid==1.30
+
+pydantic[email]>=2.0.0
+email-validator>=2.0.0
+
+# ─── Document Parsing ──────────────────────────
+pypdf==4.2.0

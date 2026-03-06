@@ -1,0 +1,302 @@
+/* IndicMeet AI — Custom Styles */
+
+/* ── Google Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* ── Root overrides ── */
+html, body, [class*="css"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+/* ── Header gradient ── */
+.indic-header {
+    background: linear-gradient(135deg, #4C1D95 0%, #7C3AED 40%, #A855F7 70%, #EC4899 100%);
+    padding: 2.5rem 2rem 2rem;
+    border-radius: 1.25rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(124, 58, 237, 0.4);
+}
+.indic-header::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.1) 0%, transparent 60%);
+    pointer-events: none;
+}
+.indic-header h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 0.25rem;
+    letter-spacing: -0.5px;
+}
+.indic-header p {
+    font-size: 1rem;
+    color: rgba(255,255,255,0.82);
+    margin: 0;
+}
+
+/* ── Meeting ID badge ── */
+.meeting-id-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, #4C1D95, #7C3AED);
+    color: #fff;
+    border-radius: 0.75rem;
+    padding: 0.45rem 1.1rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    font-family: 'Courier New', monospace;
+    box-shadow: 0 4px 16px rgba(124,58,237,0.4);
+}
+
+/* ── Glass card ── */
+.glass-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 1rem;
+    padding: 1.25rem 1.5rem;
+    backdrop-filter: blur(12px);
+    margin-bottom: 1rem;
+}
+
+/* ── Transcript bubble ── */
+.transcript-bubble {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    animation: fadeSlideUp 0.3s ease;
+}
+.transcript-bubble .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.transcript-bubble .bubble-body {
+    flex: 1;
+}
+.transcript-bubble .bubble-meta {
+    font-size: 0.72rem;
+    color: rgba(200,200,230,0.65);
+    margin-bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.transcript-bubble .bubble-text {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 0 0.75rem 0.75rem 0.75rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: #E8EAFF;
+}
+.transcript-bubble.tamil .bubble-text {
+    border-left: 3px solid #A855F7;
+}
+
+/* ── Language badge ── */
+.lang-badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    background: rgba(168,85,247,0.2);
+    color: #C084FC;
+    border: 1px solid rgba(168,85,247,0.3);
+}
+.lang-badge.en {
+    background: rgba(59,130,246,0.15);
+    color: #93C5FD;
+    border-color: rgba(59,130,246,0.25);
+}
+.lang-badge.mix {
+    background: linear-gradient(90deg, rgba(168,85,247,0.2), rgba(59,130,246,0.2));
+    color: #C4B5FD;
+    border-color: rgba(168,85,247,0.3);
+}
+
+/* ── Status pill ── */
+.pill-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(16,185,129,0.15);
+    color: #34D399;
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 999px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.pill-live::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34D399;
+    animation: pulse-dot 1.4s infinite;
+}
+.pill-ended {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(239,68,68,0.12);
+    color: #F87171;
+    border: 1px solid rgba(239,68,68,0.25);
+    border-radius: 999px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* ── Action item card ── */
+.action-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 4px solid #7C3AED;
+    border-radius: 0.75rem;
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 0.65rem;
+    transition: border-color 0.2s;
+}
+.action-card.done {
+    border-left-color: #10B981;
+    opacity: 0.65;
+}
+.action-card .action-title {
+    font-weight: 600;
+    color: #E8EAFF;
+    margin-bottom: 0.25rem;
+    font-size: 0.95rem;
+}
+.action-card .action-meta {
+    font-size: 0.78rem;
+    color: rgba(200,200,230,0.6);
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+/* ── Chat bubbles ── */
+.chat-user {
+    background: linear-gradient(135deg, #4C1D95, #7C3AED);
+    color: #fff;
+    border-radius: 1rem 1rem 0.2rem 1rem;
+    padding: 0.7rem 1rem;
+    max-width: 80%;
+    margin-left: auto;
+    margin-bottom: 0.75rem;
+    font-size: 0.93rem;
+    box-shadow: 0 2px 12px rgba(124,58,237,0.3);
+}
+.chat-ai {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #E8EAFF;
+    border-radius: 1rem 1rem 1rem 0.2rem;
+    padding: 0.7rem 1rem;
+    max-width: 80%;
+    margin-bottom: 0.75rem;
+    font-size: 0.93rem;
+}
+.chat-source {
+    font-size: 0.75rem;
+    color: rgba(200,200,230,0.5);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    margin-top: 0.5rem;
+    padding-top: 0.4rem;
+}
+
+/* ── Metric card ── */
+.metric-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 0.85rem;
+    padding: 1rem;
+    text-align: center;
+}
+.metric-card .metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #A78BFA;
+    line-height: 1;
+}
+.metric-card .metric-label {
+    font-size: 0.78rem;
+    color: rgba(200,200,230,0.6);
+    margin-top: 0.35rem;
+}
+
+/* ── Recording indicator ── */
+.rec-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #F87171;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.rec-indicator .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #EF4444;
+    animation: pulse-dot 0.9s infinite;
+}
+
+/* ── Animations ── */
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Streamlit tweaks ── */
+[data-testid="stSidebar"] {
+    background: rgba(13,15,26,0.95) !important;
+    border-right: 1px solid rgba(255,255,255,0.07) !important;
+}
+div[data-testid="stTabPanel"] {
+    padding-top: 1.2rem;
+}
+.stButton > button {
+    border-radius: 0.65rem !important;
+    font-weight: 600 !important;
+    transition: all 0.2s !important;
+}
+.stButton > button:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.35) !important;
+}
+.stTextInput > div > div > input,
+.stSelectbox > div > div > div {
+    border-radius: 0.65rem !important;
+    border: 1px solid rgba(255,255,255,0.12) !important;
+    background: rgba(255,255,255,0.04) !important;
+}
+
+/* Hide Streamlit branding in footer */
+#MainMenu, footer, header { visibility: hidden; }

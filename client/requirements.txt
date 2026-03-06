@@ -1,0 +1,27 @@
+# IndicMeet AI — Streamlit Client Dependencies
+
+# Core
+streamlit>=1.32.0
+python-dotenv>=1.0.0
+
+# HTTP & WebSocket
+requests>=2.31.0
+websockets>=12.0
+
+# WebRTC audio recording in browser
+streamlit-webrtc>=0.47.1
+av>=12.0.0
+
+# Data & Charts
+pandas>=2.1.0
+plotly>=5.18.0
+numpy>=1.26.0
+
+# PDF generation for MoM export
+fpdf2>=2.7.9
+
+# Audio utilities
+pydub>=0.25.1
+
+# Utilities
+python-dateutil>=2.8.2

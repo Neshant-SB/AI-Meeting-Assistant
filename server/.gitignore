@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Environment
+.env
+*.env
+venv/
+.venv/
+env/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Uploads / temp audio
+uploads/
+*.wav
+*.webm
+*.ogg
+*.mp3
+*.mp4
+*.aac
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            max-width: 300px;
+            padding: 14px;
+            background: #3B82F6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            margin-bottom: 8px;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        button.recording {
+            background: #EF4444;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        #status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #9CA3AF;
+            text-align: center;
+            min-height: 40px;
+        }
+
+        .stats {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #6B7280;
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #10B981;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #9CA3AF;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <button id="recordBtn">🎙️ Start Continuous Recording</button>
+        <div id="status">Ready. Click to begin recording.</div>
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-value" id="chunkCount">0</span>
+                <span class="stat-label">Segments Sent</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="recordingTime">00:00</span>
+                <span class="stat-label">Duration</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function sendMessageToStreamlit(type, data) {
+            window.parent.postMessage({
+                isStreamlitMessage: true,
+                type: type,
+                ...data
+            }, "*");
+        }
+        function init() { sendMessageToStreamlit("streamlit:componentReady", { apiVersion: 1 }); }
+        function setFrameHeight(height) { sendMessageToStreamlit("streamlit:setFrameHeight", { height: height }); }
+        function sendValue(value) { sendMessageToStreamlit("streamlit:setComponentValue", { value: value }); }
+
+        window.addEventListener("message", function (event) {
+            if (event.data.type === "streamlit:render") {
+                setFrameHeight(160);
+            }
+        });
+        init();
+
+        let stream;
+        let mediaRecorder;
+        let isRecording = false;
+        let chunkIndex = 0;
+        let recordingStartTime = 0;
+        let recordingTimerInterval = null;
+
+        const recordBtn = document.getElementById('recordBtn');
+        const statusEl = document.getElementById('status');
+        const chunkCountEl = document.getElementById('chunkCount');
+        const recordingTimeEl = document.getElementById('recordingTime');
+
+        let audioContext;
+        let analyserNode;
+        let vadInterval;
+        let isSpeaking = false;
+        let silenceTimer = null;
+
+        // 0.02 is strict enough to ignore people talking on the other side of the room
+        // but picks up the laptop owner speaking directly at their screen
+        const VAD_THRESHOLD = 0.02;
+        const SILENCE_TIMEOUT = 1200; // 1.2 seconds of silence stops the chunk and uploads it
+
+        function updateRecordingTime() {
+            if (!isRecording) return;
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60);
+            const secs = elapsed % 60;
+            recordingTimeEl.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function checkVolume() {
+            if (!analyserNode || !isRecording) return;
+            const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+            analyserNode.getByteTimeDomainData(dataArray);
+
+            // Calculate RMS
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                let v = (dataArray[i] - 128) / 128;
+                sum += v * v;
+            }
+            let rms = Math.sqrt(sum / dataArray.length);
+
+            // Smart VAD State Machine
+            if (rms > VAD_THRESHOLD) {
+                // Voice activity detected!
+                if (!isSpeaking) {
+                    isSpeaking = true;
+                    if (mediaRecorder && mediaRecorder.state === "inactive") {
+                        mediaRecorder.start(); // Start recording this specific sentence!
+                        statusEl.innerHTML = "🎤 <span style='color:#10B981'>[VOICE DETECTED]</span> Recording...";
+                    }
+                }
+
+                // If there was a silence timer pending to cut off the audio, cancel it because they are still talking
+                if (silenceTimer) {
+                    clearTimeout(silenceTimer);
+                    silenceTimer = null;
+                }
+            } else {
+                // Volume is low / Silence Local to this mic
+                if (isSpeaking && !silenceTimer) {
+                    // They just finished speaking, wait 1.2 seconds before we cut the chunk
+                    silenceTimer = setTimeout(() => {
+                        isSpeaking = false;
+                        if (mediaRecorder && mediaRecorder.state === "recording") {
+                            mediaRecorder.stop(); // This triggers ondataavailable to upload the isolated sentence!
+                            statusEl.innerText = "Listening for voice...";
+                        }
+                    }, SILENCE_TIMEOUT);
+                }
+            }
+        }
+
+        function flashButton() {
+            recordBtn.style.backgroundColor = "#F59E0B";
+            setTimeout(() => { recordBtn.style.backgroundColor = ""; }, 500);
+        }
+
+        recordBtn.onclick = async () => {
+            if (!isRecording) {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+
+                    mediaRecorder.ondataavailable = async (e) => {
+                        if (e.data && e.data.size > 0) {
+                            flashButton();
+                            statusEl.innerText = `⬆️ Sending conversation segment ${chunkIndex + 1}…`;
+
+                            const idx = chunkIndex;
+                            const reader = new FileReader();
+                            reader.readAsDataURL(e.data);
+                            reader.onloadend = function () {
+                                sendValue({ chunkIndex: idx, base64: reader.result });
+                                statusEl.innerText = `✅ Segment ${idx + 1} sent to server.`;
+                            }
+                            chunkCountEl.innerText = chunkIndex + 1;
+                            chunkIndex++;
+                        }
+                    };
+
+                    // The checkVolume() interval loop will call .start() and .stop() dynamically!
+
+                    isRecording = true;
+                    recordingStartTime = Date.now();
+                    recordBtn.innerText = "⏹️ Stop Recording";
+                    recordBtn.classList.add("recording");
+                    statusEl.innerText = "Listening for voice...";
+                    recordingTimerInterval = setInterval(updateRecordingTime, 1000);
+
+                    // Setup Audio Analyser for VAD (Voice Activity Detection)
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioContext.createMediaStreamSource(stream);
+                    analyserNode = audioContext.createAnalyser();
+                    analyserNode.fftSize = 512;
+                    source.connect(analyserNode);
+                    vadInterval = setInterval(checkVolume, 100); // Check volume 10 times a second
+
+                } catch (err) {
+                    console.error("Mic access error", err);
+                    statusEl.innerHTML = "🔴 Mike access denied. Check your browser permissions.";
+                }
+            } else {
+                if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+                if (stream) stream.getTracks().forEach(t => t.stop());
+                if (recordingTimerInterval) clearInterval(recordingTimerInterval);
+                if (vadInterval) clearInterval(vadInterval);
+                if (audioContext && audioContext.state !== "closed") audioContext.close();
+
+                isRecording = false;
+                recordBtn.innerText = "🎙️ Start Continuous Recording";
+                recordBtn.classList.remove("recording");
+                statusEl.innerText = `✅ Recording stopped — ${chunkIndex} segments sent.`;
+            }
+        };
+    </script>
+</body>
+
+</html>
